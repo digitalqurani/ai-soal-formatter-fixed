@@ -1,21 +1,25 @@
-# AI Soal Formatter — Vercel deployment
+# AI Soal Formatter — OCR Arab + Vercel
 
-## Deploy
-1. Unggah seluruh isi folder ini ke repository GitHub baru.
-2. Impor repository tersebut di Vercel.
-3. Framework preset: Vite; build command `npm run build`; output directory `dist`.
-4. Tambahkan Environment Variables di Vercel:
-   - `GROQ_API_KEY`: API key Groq baru milik pengelola
-   - `GROQ_MODEL`: `openai/gpt-oss-20b` (opsional)
-5. Deploy dan buka domain `.vercel.app` yang diberikan.
+## Perbaikan pada paket ini
+- Foto tulisan tangan diproses lewat OCR Vision (Groq Qwen vision), bukan Tesseract lokal sebagai hasil utama.
+- OCR diminta menyalin aksara Arab apa adanya, tidak transliterasi/terjemahkan/menjawab; bagian tidak jelas ditandai.
+- Foto dikompresi di browser sebelum dikirim ke API.
+- PDF scan tanpa lapisan teks yang memadai diproses per halaman lewat OCR Vision.
+- Kop pratinjau dan cetak memakai logo KMI dan PKPPS yang sudah disertakan.
+- Setiap baris Arab diatur RTL dengan font Arab yang sesuai.
+- API key hanya dibaca dari Environment Variables, tidak disimpan di frontend.
 
-## Keamanan
-- ZIP ini tidak menyertakan file `.env` atau API key.
-- Jangan commit `.env` ke GitHub. API key hanya disimpan di Environment Variables Vercel.
-- Karena key sebelumnya pernah dibagikan, cabut/revoke key tersebut dan buat key baru sebelum deployment.
+## Deploy ke Vercel
+1. Unggah isi folder ini ke repository GitHub (jangan ikutkan `.env` atau `node_modules`).
+2. Import repository di Vercel; Framework preset Vite, Build Command `npm run build`, Output Directory `dist`.
+3. Vercel Project Settings → Environment Variables, tambahkan `GROQ_API_KEY` dan isi dengan API key baru.
+4. Tambahkan `GROQ_MODEL` = `openai/gpt-oss-20b` dan `GROQ_VISION_MODEL` = `qwen/qwen3.8-27b`.
+5. Redeploy. API routes tersedia di `/api/rewrite` dan `/api/ocr-vision`.
 
-## Catatan
-- Logo KMI dan PKPPS Hidayatullah Karimun telah dipasang otomatis pada kop soal.
-- PDF berlapis teks, DOCX, TXT, dan gambar didukung; PDF hasil scan belum OCR otomatis pada versi ini.
-- Periksa ulang hasil OCR, terutama tulisan Arab, sebelum dicetak.
-- Teks yang dikirim ke AI diproses oleh penyedia AI eksternal.
+## Jalankan lokal
+1. `npm install`
+2. Salin `.env.example` menjadi `.env`, isi `GROQ_API_KEY`
+3. `npm run dev`
+
+## Catatan mutu
+Tulisan tangan Arab yang buram, miring, tertutup, atau beresolusi rendah tetap dapat salah dibaca. Hasil OCR adalah transkripsi awal, bukan teks terverifikasi. Guru wajib membandingkan dengan foto dan mengedit bagian yang salah sebelum mencetak.

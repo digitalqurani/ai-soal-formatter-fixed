@@ -3,10 +3,50 @@ import { createRoot } from "react-dom/client";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import mammoth from "mammoth";
-import Tesseract from "tesseract.js";
 import "./style.css";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
+
+// Compress images before sending them to the serverless OCR endpoint.
+// Keep enough resolution for handwritten Arabic; do not aggressively threshold the ink.
+async function imageToDataUrl(source) {
+  const bitmap = await createImageBitmap(source);
+  let longest = Math.max(bitmap.width, bitmap.height);
+  let scale = Math.min(1, 1900 / longest);
+  let canvas = document.createElement("canvas");
+  let ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const render = () => {
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  };
+  render();
+  let dataUrl = canvas.toDataURL("image/jpeg", 0.84);
+  if (dataUrl.length > 3_500_000) {
+    scale = Math.min(scale, 1500 / longest);
+    render();
+    dataUrl = canvas.toDataURL("image/jpeg", 0.76);
+  }
+  bitmap.close?.();
+  canvas.width = 0;
+  canvas.height = 0;
+  if (dataUrl.length > 4_000_000) throw new Error("Foto masih terlalu besar untuk OCR. Potong/crop halaman lalu unggah kembali.");
+  return dataUrl;
+}
+
+async function requestVisionOcr(imageData, pageNumber = 1, totalPages = 1) {
+  const response = await fetch("/api/ocr-vision", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ imageData, pageNumber, totalPages })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || `OCR Vision gagal (HTTP ${response.status}).`);
+  if (!data.text?.trim()) throw new Error("OCR Vision tidak menghasilkan teks. Coba foto lebih terang dan tegak.");
+  return data.text.trim();
+}
 
 function App() {
   const [source, setSource] = useState("");
@@ -38,11 +78,30 @@ function App() {
           const content = await page.getTextContent();
           text += content.items.map(item => item.str).join(" ") + "\n\n";
         }
-        if (!text.trim()) text = "[PDF ini tampaknya berupa scan/gambar. OCR PDF scan belum tersedia pada versi awal. Unggah halaman sebagai gambar atau salin teksnya.]";
+        if (text.trim().length < 30) {
+          setStatus("PDF tampaknya berupa scan. Menjalankan OCR Vision per halaman...");
+          let scannedText = "";
+          for (let i = 1; i <= pdf.numPages; i++) {
+            setStatus(`OCR Vision PDF: halaman ${i}/${pdf.numPages}...`);
+            const page = await pdf.getPage(i);
+            const viewport = page.getViewport({ scale: 2 });
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d", { willReadFrequently: true });
+            canvas.width = Math.ceil(viewport.width);
+            canvas.height = Math.ceil(viewport.height);
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            const imageData = await imageToDataUrl(canvas);
+            scannedText += `\n[HALAMAN ${i}]\n${await requestVisionOcr(imageData, i, pdf.numPages)}\n`;
+            canvas.width = 0;
+            canvas.height = 0;
+          }
+          text = scannedText.trim();
+        }
       } else if (file.type.startsWith("image/")) {
-        setStatus("OCR sedang membaca gambar. Untuk teks Arab, periksa kembali hasilnya.");
-        const result = await Tesseract.recognize(file, "eng+ind+ara");
-        text = result.data.text;
+        setStatus("Mengirim foto ke OCR Vision untuk menyalin tulisan tangan Arab. Mohon tunggu...");
+        const imageData = await imageToDataUrl(file);
+        text = await requestVisionOcr(imageData, 1, 1);
+        setStatus("OCR Vision selesai. Periksa hasil transkripsi Arab di editor sumber sebelum dirapikan atau dicetak.");
       } else {
         throw new Error("Format belum didukung. Gunakan PDF, DOCX, TXT, JPG, atau PNG.");
       }
@@ -131,7 +190,10 @@ function App() {
         </div>
       </div>
       <div className="student-line">Nama: ..............................................................  No. Peserta: ........................</div>
-      <div className="exam-content" dir="auto">{draft || "Hasil soal yang telah diperiksa akan tampil di sini."}</div>
+      <div className="exam-content">{(draft || "Hasil soal yang telah diperiksa akan tampil di sini.").split("\n").map((line, index) => {
+        const hasArabic = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(line);
+        return <p key={index} dir={hasArabic ? "rtl" : "auto"} className={hasArabic ? "arabic-line" : "text-line"}>{line || "\u00A0"}</p>;
+      })}</div>
     </article>
     <footer className="no-print">AI Soal Formatter • Periksa kembali hasil OCR, terutama tulisan Arab dan simbol.</footer>
   </main>;
