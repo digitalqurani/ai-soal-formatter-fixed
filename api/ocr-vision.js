@@ -16,7 +16,7 @@ export default async function handler(req, res) {
       method: "POST", signal: controller.signal,
       headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model, temperature: 0, max_tokens: 5000,
+        model, temperature: 0, max_tokens: 800,
         messages: [
           { role: "system", content: "Anda adalah transkriptor OCR tulisan tangan Arab dan Indonesia. Tugas Anda menyalin yang benar-benar terlihat, bukan menjawab, menerjemahkan, mengoreksi, atau menyusun ulang isi." },
           { role: "user", content: [
