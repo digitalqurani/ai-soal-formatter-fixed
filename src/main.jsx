@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import Underline from "@tiptap/extension-underline";
 import TextAlign from "@tiptap/extension-text-align";
 import { TextStyle } from "@tiptap/extension-text-style";
 import * as pdfjsLib from "pdfjs-dist";
@@ -94,12 +93,13 @@ const CustomTextStyle = TextStyle.extend({
 
 const editorExtensions = [
   StarterKit,
-  Underline,
   CustomTextStyle,
   TextAlign.configure({ types: ["heading", "paragraph"] }),
 ];
 
 function RichEditor({ label, value, onChange, placeholder, editorRef }) {
+  const [fontFamily, setFontFamily] = useState("Amiri");
+  const [fontSize, setFontSize] = useState("16pt");
   const editor = useEditor({
     extensions: editorExtensions,
     content: textToHtml(value || ""),
