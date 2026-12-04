@@ -4,6 +4,7 @@ import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import TextAlign from "@tiptap/extension-text-align";
+import { TextStyle } from "@tiptap/extension-text-style";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import mammoth from "mammoth";
@@ -72,9 +73,29 @@ async function requestVisionOcr(imageData, pageNumber = 1, totalPages = 1) {
   return data.text.trim();
 }
 
+const CustomTextStyle = TextStyle.extend({
+  addAttributes() {
+    return {
+      fontFamily: {
+        default: null,
+        parseHTML: (element) => element.style.fontFamily || null,
+        renderHTML: (attributes) =>
+          attributes.fontFamily ? { style: `font-family: ${attributes.fontFamily}` } : {},
+      },
+      fontSize: {
+        default: null,
+        parseHTML: (element) => element.style.fontSize || null,
+        renderHTML: (attributes) =>
+          attributes.fontSize ? { style: `font-size: ${attributes.fontSize}` } : {},
+      },
+    };
+  },
+});
+
 const editorExtensions = [
   StarterKit,
   Underline,
+  CustomTextStyle,
   TextAlign.configure({ types: ["heading", "paragraph"] }),
 ];
 
@@ -123,6 +144,42 @@ function RichEditor({ label, value, onChange, placeholder, editorRef }) {
   return (
     <div className="rich-editor">
       <div className="rich-editor-toolbar" role="toolbar" aria-label={`Format ${label}`}>
+        <label className="format-select-label">
+          Jenis huruf
+          <select
+            className="format-select"
+            value={fontFamily}
+            onChange={(event) => {
+              const nextFont = event.target.value;
+              setFontFamily(nextFont);
+              editor.chain().focus().setMark("textStyle", { fontFamily: nextFont }).run();
+            }}
+            aria-label="Pilih jenis huruf"
+          >
+            <option value="Amiri">Amiri (Arab)</option>
+            <option value="Noto Naskh Arabic">Noto Naskh Arabic</option>
+            <option value="Arial">Arial</option>
+            <option value="Times New Roman">Times New Roman</option>
+            <option value="Georgia">Georgia</option>
+          </select>
+        </label>
+        <label className="format-select-label">
+          Ukuran
+          <select
+            className="format-select"
+            value={fontSize}
+            onChange={(event) => {
+              const nextSize = event.target.value;
+              setFontSize(nextSize);
+              editor.chain().focus().setMark("textStyle", { fontSize: nextSize }).run();
+            }}
+            aria-label="Pilih ukuran font"
+          >
+            {["10pt", "11pt", "12pt", "14pt", "16pt", "18pt", "20pt", "22pt", "24pt"].map((size) => (
+              <option key={size} value={size}>{size}</option>
+            ))}
+          </select>
+        </label>
         {controls.map((control) => (
           <button
             key={control.title}
@@ -264,6 +321,8 @@ function App() {
         .rich-editor-toolbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 9px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
         .format-button { border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; background: #fff; color: #1e293b; cursor: pointer; font-size: 13px; }
         .format-button.is-active { background: #dbeafe; border-color: #60a5fa; }
+        .format-select-label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #334155; }
+        .format-select { max-width: 160px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; background: white; color: #1e293b; font-size: 13px; }
         .rich-editor-body { padding: 12px; min-height: 190px; }
         .rich-editor-content { outline: none; min-height: 165px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
         .rich-editor-content p { margin: 0 0 8px; }
