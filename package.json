@@ -9,14 +9,19 @@
     "start": "node server/index.js"
   },
   "dependencies": {
+    "@tiptap/extension-text-align": "^3.35.1",
+    "@tiptap/extension-text-style": "^3.35.1",
+    "@tiptap/extension-underline": "^3.35.1",
+    "@tiptap/react": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
+    "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "mammoth": "^1.9.0",
     "multer": "^1.4.5-lts.1",
     "pdfjs-dist": "^4.10.38",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "tesseract.js": "^6.0.1",
-    "dotenv": "^16.4.7"
+    "tesseract.js": "^6.0.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
