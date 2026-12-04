@@ -142,7 +142,7 @@ ATURAN:
           body: JSON.stringify({
             model: groqModel,
             temperature: 0,
-            max_tokens: 1200,
+            max_tokens: 800,
             messages: [
               {
                 role: "system",
